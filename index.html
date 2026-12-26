@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>Ensayo</title></head>
+<body><nav aria-label="Temas"></nav><main id="m"><p class="estado">Abriendo…</p></main>
+<script>
+'use strict';
+(async()=>{
+  const m=document.getElementById('m'), di=t=>{m.innerHTML='';const p=document.createElement('p');p.textContent=t;m.append(p)};
+  let k=location.hash.slice(1); try{ if(k) localStorage.setItem('k',k); else k=localStorage.getItem('k')||'' }catch{}
+  if(!k) return di('Falta la última parte del link. Abrilo entero, tal como te llegó.');
+  const b=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  let K; try{K=await crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt'])}catch{return di('El link está incompleto. Abrilo entero, tal como te llegó.')}
+  const baja=async n=>{const r=await fetch('d/'+n); if(!r.ok) throw new Error(n+' '+r.status); const x=await r.arrayBuffer(); return crypto.subtle.decrypt({name:'AES-GCM',iv:x.slice(0,12)},K,x.slice(12))};
+  window.BAJA=baja;
+  let P; try{P=JSON.parse(new TextDecoder().decode(await baja('app')))}catch(e){return di(e.name==='OperationError'?'El link no es el correcto. Abrilo entero, tal como te llegó.':'No se pudo bajar la página. Fijate la conexión y recargá.')}
+  const s=document.createElement('style'); s.textContent=P.css; document.head.append(s);
+  window.DOCS=P.docs; const j=t=>{const e=document.createElement('script'); e.textContent=t; document.body.append(e)}; j(P.datos); j(P.app);
+  document.title=P.titulo;
+  document.addEventListener('click',async e=>{const a=e.target.closest('a[href]'); if(!a) return; const q=decodeURI(a.getAttribute('href')), id=P.docs[q]; if(!id) return; e.preventDefault(); if(a.dataset.va) return; a.dataset.va=1; const t=a.textContent; a.textContent=t+' (abriendo…)'; const v=window.open('','_blank'); try{const u=URL.createObjectURL(new Blob([await baja(id)],{type:'application/pdf'})); if(v) v.location=u; else location.href=u}catch{if(v) v.close(); a.textContent=t+' (no se pudo abrir)'; delete a.dataset.va; return} a.textContent=t; delete a.dataset.va});
+})();
+</script></body></html>
